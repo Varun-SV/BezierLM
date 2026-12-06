@@ -1,0 +1,17 @@
+{
+  "attempted": 100,
+  "accepted_before_dedup": 100,
+  "rejected": 0,
+  "errors": 0,
+  "duplicates": 0,
+  "pairs": {
+    "train": 81,
+    "validation": 9,
+    "test": 10
+  },
+  "policy": {
+    "paraphrase": false,
+    "teacher": "fixture-ground-truth-v1",
+    "threshold": 0.98
+  }
+}

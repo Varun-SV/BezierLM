@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "bezierlm"
+version = "0.1.0"
+description = "Reproducible vector-native language model research framework"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {text = "Apache-2.0"}
+dependencies = ["Pillow>=10,<14", "numpy>=1.26,<3", "defusedxml>=0.7.1,<1", "CairoSVG>=2.7,<3"]
+[project.optional-dependencies]
+kaggle = ["kagglehub>=0.3,<1"]
+train = ["torch>=2.6,<3", "transformers==4.51.3", "accelerate>=1.6,<2", "peft==0.15.2", "bitsandbytes>=0.45.5,<1", "safetensors>=0.5,<1"]
+dev = ["pytest>=8,<9"]
+[project.scripts]
+bezierlm = "bezierlm.cli:main"
+[tool.setuptools.packages.find]
+include = ["bezierlm*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]

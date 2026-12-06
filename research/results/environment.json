@@ -1,0 +1,14 @@
+{
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "platform": "Linux x86_64",
+  "cuda_available": false,
+  "versions": {
+    "Pillow": "12.3.0",
+    "numpy": "2.3.5",
+    "CairoSVG": "2.8.2",
+    "defusedxml": "0.7.1",
+    "pytest": "9.0.2",
+    "torch": "2.10.0+cpu"
+  },
+  "scope": "CPU fixture and unit tests only; real teacher and student not run."
+}

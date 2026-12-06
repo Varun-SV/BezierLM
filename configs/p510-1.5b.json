@@ -1,0 +1,11 @@
+{
+  "base": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "revision": "main",
+  "seed": 42,
+  "max_length": 2048,
+  "rank": 16,
+  "grad_accum": 8,
+  "learning_rate": 0.0002,
+  "epochs": 2,
+  "max_steps": -1
+}

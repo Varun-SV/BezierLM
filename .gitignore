@@ -1,0 +1,16 @@
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.env
+kaggle.json
+work/
+outputs/
+models/
+*.safetensors
+*.gguf
+*.pt
+*.bin
+*.npy
+*.sqlite*

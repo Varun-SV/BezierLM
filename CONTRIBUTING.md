@@ -1,0 +1,3 @@
+# Contributing
+
+Run `python -m pytest -q` before proposing changes. Keep heavy model dependencies optional and use fixture teachers in CPU tests. Include provenance for datasets, avoid adding weights, credentials or copyrighted samples, and distinguish observed metrics from hypotheses. For a new teacher implement `identity` and `convert(path,row)` and add tests. For a new dataset adapter emit the manifest schema and document license review. SVG policy changes require negative tests for script, external references, malformed documents and resource exhaustion. Submit issues with minimal reproducible examples.
