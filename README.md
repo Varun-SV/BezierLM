@@ -61,6 +61,50 @@ cat work/fixture-run/summary.json
 
 The fixture teacher returns exact, programmatically authored targets to exercise the pipeline. These results do **not** measure neural vectorization or student learning. `python -m bezierlm` is equivalent to `bezierlm`. On PowerShell, activate with `.venv\Scripts\Activate.ps1`; use WSL2 for GPU steps below.
 
+## Clone → train → test → stage a Hub upload
+
+**Start here on the P510:** use Ubuntu under WSL2, with the NVIDIA Windows host driver and `nvidia-smi` working inside WSL. Keep the checkout and Hugging Face cache on the WSL filesystem. Use one 12 GB GPU at a time; separate cards do not pool VRAM in this workflow. Select the RTX 3060 by the index shown by `nvidia-smi -L`; GPU fit and run time are not verified here.
+
+```bash
+git clone https://github.com/Varun-SV/BezierLM.git
+cd BezierLM
+sudo apt-get install -y libcairo2 python3-venv
+python3 -m venv .venv
+source .venv/bin/activate
+# Fast, no pretrained model or dataset downloads; requires Python package downloads once.
+python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e '.[cpu,dev]'
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 bezierlm smoke --out work/neural-smoke
+python -m pytest -q
+```
+
+The smoke test actually trains a tiny, randomly initialized Qwen-style model with LoRA, runs two held-out prompts through the base and adapter, stages an adapter folder, verifies checksums and reloads it for generation. **It is not a trained SVG model.** Its outputs need not be valid SVG and the fixture bundle must not be uploaded.
+
+For a **real** run, prepare a reviewed dataset using steps 1–2 below. To test the P510 GPU path without Kaggle or the teacher, run the two authored fixture commands in the CPU quick start below and use `DATA=work/fixture-run`; these render generated shapes and do not establish real-world quality. Use a different virtual environment with a CUDA PyTorch build appropriate for your driver ([PyTorch installation selector](https://pytorch.org/get-started/locally/)), then install `.[train]`. Point `DATA` at the built dataset directory containing `train.jsonl`, `validation.jsonl` and `test.jsonl`. Use `configs/p510-smoke.json` for a separate five-step GPU run before committing to the full run.
+
+```bash
+DATA=work/quickdraw-pilot
+export CUDA_VISIBLE_DEVICES=0  # replace 0 with your intended GPU index
+bezierlm train --data "$DATA" --out outputs/1.5b --config configs/p510-1.5b.json
+bezierlm compare --run outputs/1.5b --data "$DATA/test.jsonl" --out outputs/1.5b-eval
+# Write this file locally first. Include public dataset/teacher names, versions, attribution,
+# licenses and review notes. Do not include tokens, private paths, texts, or files.
+bezierlm export --run outputs/1.5b --comparison outputs/1.5b-eval/comparison.json \
+  --metadata work/public-dataset-notes.md --out outputs/1.5b-hub
+bezierlm verify-export outputs/1.5b-hub --prompt 'Draw a blue circle.'
+```
+
+`compare` checks the held-out split hash and runs the base and adapter sequentially, with identical decoding settings. Inspect the two reports and generated samples before publishing. A successful reload proves the packaged weights run, not that they generate useful vectors. `export` stages only adapter/tokenizer inference files, aggregate metrics, checksums and a model card; it does not send anything to Hugging Face and does not copy raw evaluation prompts or optimizer checkpoints. It does not establish that publication rights exist. Review the model card and edit license metadata only after checking all terms. If you edit bundled files, refresh the SHA-256 values in `checksums.json` and re-run `verify-export`.
+
+When satisfied, create your model repo, authenticate locally and upload **only** the reviewed export folder:
+
+```bash
+hf auth login
+hf upload YOUR_USERNAME/BezierLM-1.5B outputs/1.5b-hub --repo-type model
+```
+
+See [Hugging Face upload documentation](https://huggingface.co/docs/huggingface_hub/guides/upload). The upload is a PEFT adapter and does not include the Qwen base weights or assert an inference-provider deployment. With the unpacked folder, run `bezierlm generate 'Draw a blue circle.' --adapter PATH_TO_BUNDLE --out outputs/example.svg`.
+
 ## 1. Fetch a Kaggle dataset
 
 Initial candidate: [Quick Draw (NumPy Bitmaps)](https://www.kaggle.com/datasets/drbeane/quickdraw-np). The mirror declares CC0 but Google's original dataset is [CC BY 4.0](https://github.com/googlecreativelab/quickdraw-dataset/blob/master/LICENSE). Keep source attribution, document transformations, verify the actual mirror contents and terms before training, and do not publish raw or derived third-party files automatically. See the [licensing register](research/DATA_AND_LICENSES.md).
@@ -108,7 +152,7 @@ deactivate
 python -m venv .venv-train
 source .venv-train/bin/activate
 pip install -e '.[train]'
-# Pin configs' revision to a reviewed model commit before a reported experiment.
+# The supplied profiles are pinned. Review any new revision before changing them.
 CUDA_VISIBLE_DEVICES=0 bezierlm train --data work/quickdraw-pilot \
   --out outputs/smoke --config configs/p510-smoke.json
 CUDA_VISIBLE_DEVICES=0 bezierlm train --data work/quickdraw-pilot \
@@ -122,7 +166,7 @@ The pipeline intentionally does not silently truncate SVG targets, trains only o
 
 ```bash
 # Use the same pinned base revision as training (see outputs/1.5b/run_config.json).
-export BASE_REVISION=REPLACE_WITH_TRAINING_REVISION
+export BASE_REVISION=$(python -c 'import json; print(json.load(open("outputs/1.5b/run_config.json"))["resolved_revision"])')
 CUDA_VISIBLE_DEVICES=0 bezierlm generate 'Draw a black line cat doodle on white.' \
   --revision "$BASE_REVISION" --adapter outputs/1.5b/adapter --out outputs/cat.svg
 bezierlm validate outputs/cat.svg --preview outputs/cat.png
