@@ -1,36 +1,45 @@
 # Architecture
 
-## Boundaries
+| Module | Responsibility |
+|---|---|
+| `sources` | Downloads pinned npm packages and Quick Draw files, verifies hashes, writes attribution |
+| `canon` | Rewrites SVG into the one form the model learns; refuses what it does not support |
+| `captions` | File names to subjects, styles and prompts |
+| `scenes` | Generates scenes with exact captions, and grades renderings against them |
+| `dataset` | Balances, checks, deduplicates and splits; writes JSONL, summary and preview |
+| `benchmark` | Creates and loads the frozen test |
+| `model` | LoRA training with pause and resume, batched generation, merging |
+| `evaluate` | Scores answers on the benchmark, draws contact sheets |
+| `cycle` | Compares with the champion, keeps the registry, publishes |
+| `doctor` | Checks a machine before a long run |
+| `svg` | Safe SVG subset and the renderer |
+| `data`, `teacher` | Optional raster-to-vector stage, see [TEACHER.md](TEACHER.md) |
 
-`bezierlm.data` is the ingestion/orchestration layer; its JSONL manifest is the extensibility contract. `bezierlm.teacher` provides `identity` and `convert(path,row)`; replacing the teacher does not change data schema or training. `bezierlm.svg` enforces a deliberately narrow static SVG policy and renders only accepted documents. `bezierlm.model` provides masked completion training, inference and evaluation. The CLI connects them; dependencies for teacher and student are isolated.
+## Decisions
 
-```mermaid
-sequenceDiagram
- participant C as CLI
- participant D as Dataset factory
- participant T as Teacher
- participant V as SVG quality gate
- participant S as SQLite
- C->>D: manifests + immutable policy
- D->>S: check exact job key
- D->>T: image and label metadata
- T-->>D: raw SVG output
- D->>V: extract, validate, render, compare
- V-->>D: scores / error
- D->>S: commit status and provenance
- D-->>C: split JSONL and summary
-```
+**One canonical form.** `canonicalize` resolves transforms, inheritance and CSS, scales to 200x200 and rounds to integers. It is
+idempotent. Rounding is not harmless for arcs: moving the end of a near-semicircle by half a unit can move its centre by nine, so
+`_grid_arc` picks the integer radius that best keeps the curve and splits the arc when none does. Every icon is rendered before and
+after, and dropped below 0.92 foreground similarity.
 
-## Contracts
+**Splits by subject, not by file.** Thirty teams drew a cat. If one cat is in the test set, all cats are. Drawings that look alike
+are tied together too, whatever their names. Subjects held out by the benchmark are removed from training along with anything
+that contains them: holding out "turtle" also removes "sea turtle".
 
-Manifest `image` must be a relative image path below the manifest folder. The source ID describes the original asset; licensing and attribution are mandatory. Class labels alone may not describe layout, color or exact shapes. Use human-reviewed detailed captions for complex graphics. Multiple prompts derived from the same source remain in the same split. A job key includes normalized image pixels and manifest record; its policy includes teacher identity, threshold and paraphrase. Only one writer per run is supported. Failed jobs may be retried. Do not edit prior input manifests in-place when reporting an experiment.
+**A token budget per batch.** Drawings range from 60 to 1,600 tokens. Batches hold drawings of similar length up to a fixed number of
+padded tokens, so memory stays flat. Over-long drawings are dropped, never truncated.
 
-Quality policy: exact one complete SVG, bounded length/tree depth/node count, approved static tags and attributes, local gradient references only, real vector drawing primitives, valid viewBox, no script/foreignObject/image/href/style/animation/DOCTYPE. Rendering and foreground-sensitive pixel similarity filter gross failures. This is not an audited browser security sandbox; process untrusted inputs in a restricted container, not a service with network/secrets. CairoSVG does not cover the entire SVG specification. SVG optimization, perceptual near-duplicate detection, and learned captioning are future enhancements.
+**Loss in chunks.** The vocabulary has 151,936 entries, so scores for 4,096 tokens take 2.5 GB in float32, several times over with the
+usual loss. `chunked_loss` scores 512 tokens at a time. A test checks that values and gradients match the standard loss.
 
-## Scaling
+**One renderer.** resvg is a self-contained wheel on Windows, Linux and macOS and is pinned exactly, so scores from different machines
+are comparable.
 
-Start with one writer and one GPU worker; retain SQLite audit as the durable job store. The current export and training paths materialize data in memory, so this prototype is appropriate for bounded pilots, not millions of records. Future workers can lease jobs from a centralized queue and export streaming Parquet shards. For multiple concurrent runs use different directories and perform a global dedup/group split before merging. Use content-addressed files and pinned revisions. Track raw-source hash, teacher revision, prompt template version, SVG hash, quality policy and dataset split. Do not multiply training rows without recording the independent source count.
+**Safety.** Model output is untrusted. `validate` allows only static shapes, no scripts, links, images, styles or external references. It
+is not an audited sandbox; run a public service in a restricted container.
 
-## Hardware
+## Extending
 
-Target: dual 12GB consumer/workstation Ampere GPUs, Linux/WSL2, initially single-GPU teacher/student jobs. BF16 teacher memory needs empirical measurement. QLoRA student uses one CUDA device; use CUDA_VISIBLE_DEVICES to select it. Disk caches and outputs are excluded from Git. No cloud service or API key is needed for generation/training.
+New icon set: add an entry to `configs/sources.lock.json`, run `bezierlm dataset lock` and read the diff. Licences outside the allow list
+in `sources.py` are refused. New base model: set `base` in a config. Any Llama-style or Qwen-style causal model supported by the pinned
+Transformers version should work, because training reaches into `model.model` and `model.lm_head`.

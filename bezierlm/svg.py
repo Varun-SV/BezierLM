@@ -84,17 +84,35 @@ def prepare(image: Image.Image, size: int = 2048) -> Image.Image:
     return ImageOps.pad(white.convert("RGB"), (size,size), method=Image.Resampling.BICUBIC, color=(127,127,127))
 
 def render(svg: str, size: int = 256) -> Image.Image:
-    import cairosvg
+    """Rasterise a validated SVG on white, letterboxed to a square.
+
+    resvg ships as a self-contained wheel for Windows, Linux and macOS, so scores computed
+    on the training PC and in CI come from the same renderer.
+    """
+    import resvg_py
     safe = validate(svg)
     if not 16 <= size <= 1024:
         raise SVGError("render size out of bounds")
-    png = cairosvg.svg2png(bytestring=safe.encode(), output_width=size, output_height=size, unsafe=False, background_color="white")
-    return Image.open(BytesIO(png)).convert("RGB")
+    box = [float(v) for v in re.split(r"[ ,]+", ET.fromstring(safe).get("viewBox").strip())]
+    # Let the viewBox alone decide the geometry: explicit width/height only mean display size.
+    safe = re.sub(r'(<svg\b[^>]*?)\s(?:width|height)="[^"]*"', r"\1", safe, count=1)
+    safe = re.sub(r'(<svg\b[^>]*?)\s(?:width|height)="[^"]*"', r"\1", safe, count=1)
+    scale = size/max(box[2:])
+    w, h = max(1, round(box[2]*scale)), max(1, round(box[3]*scale))
+    try:
+        png = resvg_py.svg_to_bytes(svg_string=safe, width=w, height=h, background="white", skip_system_fonts=True)
+    except ValueError as e:
+        raise SVGError(f"render failed: {e}") from e
+    image = Image.new("RGB", (size, size), "white")
+    image.paste(Image.open(BytesIO(bytes(png))).convert("RGB").resize((w, h)), ((size-w)//2, (size-h)//2))
+    return image
 
 def similarity(a: Image.Image, b: Image.Image, size: int = 256) -> dict:
-    x, y = [np.asarray(i.convert("RGB").resize((size,size)),dtype=np.float32)/255 for i in (a,b)]
-    mae = float(np.abs(x-y).mean())
-    # Foreground union makes sparse doodles harder to pass by emitting a blank image.
-    mask = ((x.min(axis=-1) < .85) | (y.min(axis=-1) < .85))
-    foreground_mae = float(np.abs(x-y)[mask].mean()) if mask.any() else 0.0
-    return {"pixel_similarity": 1-mae, "foreground_similarity": 1-foreground_mae}
+    x, y = [np.asarray(i.convert("RGB") if i.size == (size, size) else i.convert("RGB").resize((size, size))).astype(np.int16)
+            for i in (a, b)]
+    difference = np.abs(x-y).sum(axis=2)
+    # Foreground union makes sparse drawings harder to pass by emitting a blank image.
+    darkest = np.minimum(np.minimum(x[..., 0], x[..., 1]), x[..., 2]), np.minimum(np.minimum(y[..., 0], y[..., 1]), y[..., 2])
+    mask = (darkest[0] < 0.85*255) | (darkest[1] < 0.85*255)
+    foreground = float(difference[mask].mean())/765 if mask.any() else 0.0
+    return {"pixel_similarity": 1-float(difference.mean())/765, "foreground_similarity": 1-foreground}

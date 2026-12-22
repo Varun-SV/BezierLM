@@ -1,0 +1,78 @@
+{
+ "rows": {
+  "train": 58144,
+  "validation": 1166,
+  "test": 1619
+ },
+ "sha256": {
+  "train": "1cc023483ca27d18f57bdffee317047b7c8910f10f60ec0ae7dbb8f1bcd2b496",
+  "validation": "6a8d8ea6dd02058144f49473f7a09e3ec5072e7c0a320f0090a8b878aed6c811",
+  "test": "a6bc11f70a894a63e7e3e49dbe1d81c70155b4a9a67eaae0654dfe1527b2fd60"
+ },
+ "train_tokens": {
+  "total": 24599671,
+  "median": 358,
+  "p90": 800,
+  "max": 1400
+ },
+ "subjects": 19127,
+ "sources": {
+  "scene": 5787,
+  "material-symbols": 4681,
+  "mdi": 4533,
+  "fluent": 3834,
+  "ph": 3681,
+  "tabler": 3552,
+  "hugeicons": 3238,
+  "game-icons": 3133,
+  "solar": 2806,
+  "mingcute": 2526,
+  "carbon": 2076,
+  "ri": 1649,
+  "icon-park-outline": 1564,
+  "icon-park": 1551,
+  "lucide": 1358,
+  "quickdraw": 1232,
+  "bi": 1147,
+  "iconoir": 1110,
+  "fa7-solid": 1089,
+  "healthicons": 1048,
+  "twemoji": 973,
+  "fluent-emoji-flat": 930,
+  "streamline-color": 703,
+  "streamline-ultimate-color": 674,
+  "emojione": 578,
+  "temaki": 478,
+  "noto-v1": 417,
+  "heroicons": 345,
+  "streamline-plump-color": 343,
+  "noto": 329,
+  "flat-color-icons": 262,
+  "maki": 195,
+  "streamline-emojis": 185,
+  "streamline-kameleon-color": 137
+ },
+ "styles": {
+  "outline": 22077,
+  "solid": 19212,
+  "scene": 5787,
+  "color": 3670,
+  "emoji": 3412,
+  "duotone": 1841,
+  "doodle": 1232,
+  "bold": 913
+ },
+ "rejected": {
+  "too long": 3252,
+  "duplicate": 1092,
+  "unsupported element": 968,
+  "unsupported attribute": 44,
+  "dashed strokes are not supported": 28,
+  "nearly blank": 26,
+  "changed by normalisation": 20,
+  "coordinates far outside the canvas": 5,
+  "paint servers and variables are not supported": 3
+ },
+ "lock_sha256": "e9800f28a04e91d1a6432b809a015e74fa45597aaaf2894712cb426f522df0f9",
+ "benchmark": "v1"
+}

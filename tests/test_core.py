@@ -5,7 +5,7 @@ import pytest
 from bezierlm.svg import validate,extract,render,similarity,SVGError
 from bezierlm.data import synthetic,build,read_jsonl,write_jsonl,import_quickdraw,split_for
 from bezierlm.teacher import FixtureTeacher,UnlimitedSVG
-from bezierlm.model import encode_example,evaluate,collate
+from bezierlm.model import encode_example,make_batches
 
 GOOD='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="20" fill="red"/></svg>'
 @pytest.mark.parametrize('bad', [
@@ -66,17 +66,17 @@ def test_teacher_opt_in():
 def test_prompt_mask_and_truncation():
     class Tok:
         eos_token_id=99
-        def apply_chat_template(self,*a,**k):return [1,2,3]
-        def __call__(self,*a,**k):return {'input_ids':[4,5,6]}
+        def apply_chat_template(self,*a,**k):return 'prefix'
+        def __call__(self,text,**k):return {'input_ids':[1,2,3] if text=='prefix' else [4,5,6]}
     row={'prompt':'red circle','svg':GOOD};r=encode_example(Tok(),row,10)
-    assert r['labels']==[-100,-100,-100,4,5,6,99]
+    assert r=={'input_ids':[1,2,3,4,5,6,99],'labels':[-100,-100,-100,4,5,6,99]}
     assert encode_example(Tok(),row,6) is None
 
-def test_evaluate_failure_accounting(tmp_path):
-    path=tmp_path/'test.jsonl';write_jsonl(path,[{'prompt':'a','svg':GOOD,'group_id':'a'},{'prompt':'b','svg':GOOD,'group_id':'b'}])
-    class MockStudent:
-        def generate(self,prompt,max_tokens):return GOOD if prompt=='a' else '<svg>'
-    summary=evaluate(MockStudent(),path,tmp_path/'results')
-    assert summary['valid_rate']==.5 and summary['mean_foreground_similarity_all']==.5
+def test_batches_respect_token_budget():
+    examples=[{'input_ids':[0]*n,'labels':[0]*n} for n in [10,500,30,900,45,60,300,20]*5]
+    batches=make_batches(examples,1000,1)
+    assert sum(map(len,batches))==40
+    assert all(len(b)==1 or max(len(r['input_ids']) for r in b)*len(b)<=1000 for b in batches)
+    assert batches==make_batches(examples,1000,1)
 
 def test_split_is_deterministic(): assert split_for('example')==split_for('example')

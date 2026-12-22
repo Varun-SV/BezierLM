@@ -1,0 +1,5 @@
+{
+ "note": "Round 2: set base to the bake-off winner. Pause and resume as needed.",
+ "base": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+ "epochs": 3
+}
