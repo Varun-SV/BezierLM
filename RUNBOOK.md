@@ -48,7 +48,7 @@ Same data and settings for both candidates. The second command compares itself w
 .venv\Scripts\python -m bezierlm cycle --config configs\bakeoff-minicpm.json
 ```
 
-Put the winner's name in `base` in `configs\v1-full.json`.
+Copy the winner's `base` and `revision` lines into `configs\v1-full.json`. They belong together.
 
 ## Day 3: the full run
 
