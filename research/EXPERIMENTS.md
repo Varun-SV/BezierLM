@@ -20,8 +20,11 @@ openly licensed vectors only?
 | scenes | 120 with counts, colours and layout | share of exact checks passed |
 | freeform | 40 open requests | the same as unseen, among 40 |
 
-An unusable SVG scores 0. The overall score is the plain mean of the four suites. `bezierlm evaluate --reference --out outputs/reference` scores the
-benchmark's own drawings, which shows how high SigLIP2 can realistically go; freeform has no reference drawings and scores 0 there.
+An unusable SVG scores 0, and usable means inside our safe subset: filters, gradients styled with CSS and embedded text do not count. The overall
+score is the plain mean of the four suites.
+
+**Ceiling.** The benchmark's own drawings score 0.98 on unseen, 0.98 on seen and 1.00 on scenes, so SigLIP2 recognises good icons reliably. Freeform has
+no reference drawings. Repeat this with `bezierlm evaluate --reference --out outputs/reference`.
 
 **Promotion.** Prompts are resampled within suites 4,000 times. The 95% interval of the paired difference must lie above zero, against the base
 model and against the champion. Valid SVG may fall by at most one point and no suite by more than 0.05.

@@ -25,7 +25,8 @@ def world(tmp_path_factory):
     tokenizer = PreTrainedTokenizerFast(tokenizer_object=raw, pad_token="<pad>", eos_token="<end>")
     tokenizer.chat_template = "{% for m in messages %}{{ m['content'] }}\n{% endfor %}"
     torch.manual_seed(0)
-    model = Qwen2ForCausalLM(Qwen2Config(vocab_size=len(tokenizer), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+    # Layers must be at least 64 wide: bitsandbytes packs 4-bit weights in blocks of 64 on some CPUs.
+    model = Qwen2ForCausalLM(Qwen2Config(vocab_size=len(tokenizer), hidden_size=64, intermediate_size=128, num_hidden_layers=2,
                                          num_attention_heads=2, num_key_value_heads=1, eos_token_id=1, pad_token_id=0))
     model.save_pretrained(root/"base")
     tokenizer.save_pretrained(root/"base")

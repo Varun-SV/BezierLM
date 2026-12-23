@@ -44,13 +44,32 @@ exception to the family's Apache licence. A model fine-tuned from it could not b
 - **Native vectors before a teacher.** Unlimited-SVG traces images into SVG. It needs the GPU, and its output is a
   reconstruction, while icon sets are the designers' own geometry. It stays available for a later version. [5]
 
+## Checked on real weights
+
+On 2026-12-23, on a CPU:
+
+| Check | Qwen2.5-Coder-1.5B | MiniCPM5-2B |
+|---|---|---|
+| Licence on Hugging Face | Apache-2.0 | Apache-2.0 |
+| Parameters | 1.54B | 2.52B |
+| Loads with the pinned Transformers | yes | yes |
+| Loss on six validation drawings before training (guessing is about 12) | 0.79 per token | 1.43 per token |
+| Average tokens per training example | 468 | 324 |
+| Two optimiser steps with our trainer | yes | not run |
+
+The losses are not comparable per token, because MiniCPM packs several digits into one token. Shorter sequences also mean its
+larger size costs less extra time than it seems.
+
+Asked for a camel, untrained Qwen drew one short curve. That is valid SVG and useless as a picture, so the benchmark has to measure more than
+validity.
+
 ## How far to trust this
 
-Read directly: the projects behind [1] and [3]. Read only through search excerpts, because arXiv and Hugging Face were not
-reachable from the build environment: the papers behind [2] and [4], the model cards, and the licence statements. `bezierlm
-doctor` and the first download will show the licence files; look at them before publishing.
+Read directly: the model pages, and the projects behind [1] and [3]. The papers behind [2] and [4] were only read through search
+excerpts. The licence of Qwen2.5-Coder-3B is given as "other" on Hugging Face, and Qwen's own release post names it as the
+Qwen-Research licence.
 
-Nothing here has been measured on our own GPU yet. The bake-off is what turns this recommendation into a result.
+Nothing has been measured on our own GPU yet. The bake-off is what turns this recommendation into a result.
 
 [1]: https://github.com/artamrj/SVGen
 [2]: https://arxiv.org/abs/2603.09312
