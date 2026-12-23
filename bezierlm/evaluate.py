@@ -24,6 +24,7 @@ from .scenes import grade
 from .svg import SVGError, extract, render, validate
 
 SCORER = "google/siglip2-base-patch16-224"
+SCORER_REVISION = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
 SUITES = ("unseen", "seen", "scenes", "freeform")
 
 
@@ -37,13 +38,13 @@ def usable(raw: str) -> str:
 
 
 class SiglipScorer:
-    def __init__(self, name: str = SCORER, revision: str = "main"):
+    def __init__(self, name: str = SCORER, revision: str = SCORER_REVISION):
         from transformers import AutoModel, AutoProcessor
 
         from .model import pick_device
         self.device, _ = pick_device()
         self.model = AutoModel.from_pretrained(name, revision=revision).to(self.device).eval()
-        self.processor = AutoProcessor.from_pretrained(name, revision=revision)
+        self.processor = AutoProcessor.from_pretrained(name, revision=revision, use_fast=False)  # the same with or without torchvision
         self.identity = f"{name}@{getattr(self.model.config, '_commit_hash', None) or revision}"
 
     def similarity(self, images, texts) -> np.ndarray:

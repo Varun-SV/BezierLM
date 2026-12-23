@@ -1,6 +1,7 @@
 {
  "note": "Round 1 challenger: newer and larger, unproven on SVG.",
  "base": "openbmb/MiniCPM5-2B",
+ "revision": "d51d4c66ed6602a87bb6db31e61f0517e04cac22",
  "max_train_samples": 12000,
  "epochs": 1
 }

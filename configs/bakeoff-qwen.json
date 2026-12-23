@@ -1,6 +1,7 @@
 {
  "note": "Round 1: same data and budget as bakeoff-minicpm; the better one gets the full run.",
  "base": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+ "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
  "max_train_samples": 12000,
  "epochs": 1
 }
