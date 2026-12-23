@@ -18,7 +18,7 @@ def digest(value: bytes) -> str:
 def write_jsonl(path, rows):
     path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix+".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
+    with tmp.open("w", encoding="utf-8", newline="\n") as f:  # same bytes, and so same hashes, on Windows
         for row in rows: f.write(json.dumps(row, ensure_ascii=False)+"\n")
     tmp.replace(path)
 

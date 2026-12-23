@@ -1,3 +1,9 @@
 # Contributing
 
-Run `python -m pytest -q` before proposing changes. Keep heavy model dependencies optional and use fixture teachers in CPU tests. Include provenance for datasets, avoid adding weights, credentials or copyrighted samples, and distinguish observed metrics from hypotheses. For a new teacher implement `identity` and `convert(path,row)` and add tests. For a new dataset adapter emit the manifest schema and document license review. SVG policy changes require negative tests for script, external references, malformed documents and resource exhaustion. Submit issues with minimal reproducible examples.
+Run `python -m pytest -q` before proposing a change. `tests/test_training.py` runs only when the training libraries are installed.
+
+- **Data:** new sources go through `configs/sources.lock.json`. Only licences that allow redistribution, with credit where it is asked for.
+- **SVG policy:** changes to `svg.py` or `canon.py` need tests for what must be refused: scripts, external references, malformed or huge documents.
+- **Benchmark:** never edit a benchmark file that a model has been scored on. Make a new version.
+- **Claims:** say what was measured, on what hardware, and keep estimates apart from measurements.
+- **Never commit** weights, datasets, credentials or drawings of unclear origin.

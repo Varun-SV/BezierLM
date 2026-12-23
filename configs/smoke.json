@@ -1,0 +1,8 @@
+{
+ "note": "About 10 minutes: proves the whole path works and prints tokens per second.",
+ "base": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+ "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+ "max_train_samples": 2000,
+ "max_steps": 40,
+ "evals_per_epoch": 1
+}
